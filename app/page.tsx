@@ -5,6 +5,8 @@ import { useState } from "react";
 
 const REGULAR_CAP = 65000;
 const ADVANCED_DEGREE_CAP = 20000;
+const REGULAR_BAR_COLORS = ["#f2a47f", "#df825e", "#c76449", "#9d463b"];
+const MASTER_BAR_COLORS = ["#9ad7cb", "#5fb8a4", "#2f8c8a", "#295e81"];
 
 const WAGE_LEVELS = [
   {
@@ -82,6 +84,11 @@ function mergeRounds(roundOne: number, roundTwo: number) {
 
 function formatPercent(value: number) {
   return `${(value * 100).toFixed(1)}%`;
+}
+
+function formatSignedPercent(value: number) {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${(value * 100).toFixed(1)}%`;
 }
 
 function formatInteger(value: number) {
@@ -256,6 +263,24 @@ export default function Home() {
   );
 
   const normalizedShares = normalizeShares(levelShares);
+  const chartBars = [
+    ...weightedScenario.levelOutcomes.map((level, index) => ({
+      key: `${level.key}-regular`,
+      shortLabel: `R${index + 1}`,
+      caption: `Regular · L${index + 1}`,
+      probability: level.bachelorProbability,
+      color: REGULAR_BAR_COLORS[index],
+      family: "regular",
+    })),
+    ...weightedScenario.levelOutcomes.map((level, index) => ({
+      key: `${level.key}-master`,
+      shortLabel: `M${index + 1}`,
+      caption: `Master · L${index + 1}`,
+      probability: level.masterProbability,
+      color: MASTER_BAR_COLORS[index],
+      family: "master",
+    })),
+  ];
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-8 sm:px-6 lg:px-10">
@@ -544,158 +569,184 @@ export default function Home() {
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="text-sm uppercase tracking-[0.18em] text-slate-500">
-                  Breakdown
+                  Chart
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold text-slate-950">
-                  各 Wage Level 结果对照
+                  8 柱结果图
                 </h2>
               </div>
               <p className="max-w-xl text-sm leading-7 text-slate-600">
-                默认假设本科学历与硕士学历的 Wage Level 分布相同；如果现实分布不同，真实结果会偏离这里的估算。
+                柱子显示加权模型下的八组结果：Regular / Master 各自对应 Level I-IV。
+                背景虚线显示当前 USCIS 随机模型的基准概率，方便直接看出谁升、谁降。
               </p>
             </div>
 
-            <div className="mt-6 grid gap-4">
-              {weightedScenario.levelOutcomes.map((weightedLevel, index) => {
-                const currentLevel = currentScenario.levelOutcomes[index];
+            <div className="mt-6 rounded-[1.5rem] bg-[linear-gradient(180deg,#1d2735,#101722)] p-5 text-slate-50 shadow-[0_28px_70px_rgba(15,23,42,0.28)]">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                <span className="rounded-full border border-white/12 bg-white/8 px-3 py-1">
+                  暖橙 = Regular
+                </span>
+                <span className="rounded-full border border-white/12 bg-white/8 px-3 py-1">
+                  冷青 = Master
+                </span>
+                <span className="rounded-full border border-white/12 bg-white/8 px-3 py-1">
+                  虚线 = 当前随机模型基准
+                </span>
+              </div>
 
-                return (
-                  <div
-                    key={weightedLevel.key}
-                    className="rounded-[1.5rem] border border-black/8 bg-white/78 p-5"
-                  >
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                      <div>
-                        <div className="flex items-center gap-3">
-                          <span
-                            className="inline-flex h-3 w-3 rounded-full"
-                            style={{ backgroundColor: weightedLevel.accent }}
-                          />
-                          <h3 className="text-xl font-semibold text-slate-950">
-                            {weightedLevel.label}
-                          </h3>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">
-                            分布占比 {(weightedLevel.share * 100).toFixed(1)}%
-                          </span>
-                          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">
-                            估算人数 {formatInteger(weightedLevel.applicants)}
-                          </span>
-                          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">
-                            加权倍数 {weightedLevel.multiplier}x
-                          </span>
-                        </div>
-                      </div>
+              <div className="mt-5 overflow-x-auto pb-2">
+                <div className="grid min-w-[760px] grid-cols-[44px_minmax(0,1fr)] gap-4">
+                  <div className="relative h-[340px] text-[11px] text-slate-400">
+                    {[100, 75, 50, 25, 0].map((tick) => (
+                      <span
+                        key={tick}
+                        className="absolute left-0 -translate-y-1/2"
+                        style={{ bottom: `${tick}%` }}
+                      >
+                        {tick}
+                      </span>
+                    ))}
+                  </div>
 
-                      <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[320px]">
-                        <div className="rounded-2xl bg-slate-50 p-4">
-                          <p className="text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Current
-                          </p>
-                          <p className="mt-3 text-sm text-slate-600">
-                            普通学位{" "}
-                            <span className="font-mono font-medium text-slate-900">
-                              {formatPercent(currentLevel.bachelorProbability)}
-                            </span>
-                          </p>
-                          <p className="mt-1 text-sm text-slate-600">
-                            美国硕士{" "}
-                            <span className="font-mono font-medium text-slate-900">
-                              {formatPercent(currentLevel.masterProbability)}
-                            </span>
-                          </p>
-                        </div>
-                        <div className="rounded-2xl bg-slate-50 p-4">
-                          <p className="text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Weighted
-                          </p>
-                          <p className="mt-3 text-sm text-slate-600">
-                            普通学位{" "}
-                            <span className="font-mono font-medium text-slate-900">
-                              {formatPercent(weightedLevel.bachelorProbability)}
-                            </span>
-                          </p>
-                          <p className="mt-1 text-sm text-slate-600">
-                            美国硕士{" "}
-                            <span className="font-mono font-medium text-slate-900">
-                              {formatPercent(weightedLevel.masterProbability)}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
+                  <div className="relative h-[340px]">
+                    {[100, 75, 50, 25, 0].map((tick) => (
+                      <div
+                        key={tick}
+                        className="absolute inset-x-0 border-t border-white/8"
+                        style={{ bottom: `${tick}%` }}
+                      />
+                    ))}
+
+                    <div
+                      className="absolute inset-x-0 border-t border-dashed border-[#f2a47f]/70"
+                      style={{
+                        bottom: `${currentScenario.overallBachelorProbability * 100}%`,
+                      }}
+                    />
+                    <div
+                      className="absolute inset-x-0 border-t border-dashed border-[#7dcac0]/70"
+                      style={{
+                        bottom: `${currentScenario.overallMasterProbability * 100}%`,
+                      }}
+                    />
+
+                    <div className="absolute top-3 right-3 flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/6 px-3 py-2 text-[11px] text-slate-300 backdrop-blur">
+                      <span>
+                        当前 Regular:{" "}
+                        <span className="font-mono text-white">
+                          {formatPercent(currentScenario.overallBachelorProbability)}
+                        </span>
+                      </span>
+                      <span>
+                        当前 Master:{" "}
+                        <span className="font-mono text-white">
+                          {formatPercent(currentScenario.overallMasterProbability)}
+                        </span>
+                      </span>
                     </div>
 
-                    <div className="mt-5 grid gap-4 xl:grid-cols-2">
-                      <div className="rounded-2xl bg-slate-50/80 p-4">
-                        <div className="flex items-center justify-between text-sm text-slate-600">
-                          <span>普通学位，当前模型</span>
-                          <span className="font-mono">
-                            {formatPercent(currentLevel.bachelorProbability)}
+                    <div className="absolute inset-x-0 bottom-0 flex h-full items-end gap-3">
+                      {chartBars.map((bar) => (
+                        <div
+                          key={bar.key}
+                          className="flex min-w-0 flex-1 flex-col items-center justify-end"
+                        >
+                          <span className="mb-2 font-mono text-[11px] font-semibold text-slate-100">
+                            {formatPercent(bar.probability)}
                           </span>
-                        </div>
-                        <div className="mt-2 h-3 rounded-full bg-slate-200">
                           <div
-                            className="h-3 rounded-full bg-slate-900"
+                            className="w-full max-w-[72px] rounded-t-[20px] shadow-[0_18px_40px_rgba(0,0,0,0.24)]"
                             style={{
-                              width: `${currentLevel.bachelorProbability * 100}%`,
+                              height: `${Math.max(bar.probability * 100, 6)}%`,
+                              background: `linear-gradient(180deg, color-mix(in srgb, ${bar.color} 74%, white), ${bar.color})`,
                             }}
                           />
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
-                          <span>普通学位，加权模型</span>
-                          <span className="font-mono">
-                            {formatPercent(weightedLevel.bachelorProbability)}
+                          <span className="mt-3 text-xs font-medium text-slate-100">
+                            {bar.shortLabel}
+                          </span>
+                          <span className="mt-1 text-[10px] uppercase tracking-[0.14em] text-slate-400">
+                            {bar.caption}
                           </span>
                         </div>
-                        <div className="mt-2 h-3 rounded-full bg-slate-200">
-                          <div
-                            className="h-3 rounded-full"
-                            style={{
-                              width: `${weightedLevel.bachelorProbability * 100}%`,
-                              backgroundColor: weightedLevel.accent,
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="rounded-2xl bg-slate-50/80 p-4">
-                        <div className="flex items-center justify-between text-sm text-slate-600">
-                          <span>美国硕士，当前模型</span>
-                          <span className="font-mono">
-                            {formatPercent(currentLevel.masterProbability)}
-                          </span>
-                        </div>
-                        <div className="mt-2 h-3 rounded-full bg-slate-200">
-                          <div
-                            className="h-3 rounded-full bg-slate-900"
-                            style={{
-                              width: `${currentLevel.masterProbability * 100}%`,
-                            }}
-                          />
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
-                          <span>美国硕士，加权模型</span>
-                          <span className="font-mono">
-                            {formatPercent(weightedLevel.masterProbability)}
-                          </span>
-                        </div>
-                        <div className="mt-2 h-3 rounded-full bg-slate-200">
-                          <div
-                            className="h-3 rounded-full"
-                            style={{
-                              width: `${weightedLevel.masterProbability * 100}%`,
-                              backgroundColor: weightedLevel.accent,
-                            }}
-                          />
-                        </div>
-                      </div>
+                      ))}
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {weightedScenario.levelOutcomes.map((weightedLevel) => (
+                <div
+                  key={weightedLevel.key}
+                  className="rounded-[1.35rem] border border-black/8 bg-white/80 p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-flex h-3 w-3 rounded-full"
+                        style={{ backgroundColor: weightedLevel.accent }}
+                      />
+                      <h3 className="text-base font-semibold text-slate-950">
+                        {weightedLevel.name}
+                      </h3>
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      {(weightedLevel.share * 100).toFixed(1)}%
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-3 text-sm text-slate-600">
+                    <div className="flex items-center justify-between">
+                      <span>Regular</span>
+                      <span className="font-mono font-medium text-slate-950">
+                        {formatPercent(weightedLevel.bachelorProbability)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>vs 当前</span>
+                      <span
+                        className={`font-mono font-medium ${
+                          weightedLevel.bachelorProbability >=
+                          currentScenario.overallBachelorProbability
+                            ? "text-[#a34b33]"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {formatSignedPercent(
+                          weightedLevel.bachelorProbability -
+                            currentScenario.overallBachelorProbability,
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2">
+                      <span>Master</span>
+                      <span className="font-mono font-medium text-slate-950">
+                        {formatPercent(weightedLevel.masterProbability)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>vs 当前</span>
+                      <span
+                        className={`font-mono font-medium ${
+                          weightedLevel.masterProbability >=
+                          currentScenario.overallMasterProbability
+                            ? "text-[#2f7d73]"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {formatSignedPercent(
+                          weightedLevel.masterProbability -
+                            currentScenario.overallMasterProbability,
+                        )}
+                      </span>
+                    </div>
+                    <div className="pt-2 text-xs text-slate-500">
+                      估算人数 {formatInteger(weightedLevel.applicants)}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </article>
 
